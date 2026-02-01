@@ -1,0 +1,295 @@
+
+╭─── Claude Code v2.1.29 ──────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting        │
+│                 Welcome back Hugh!                 │ started                 │
+│                                                    │ Run /init to create a … │
+│                       ▐▛███▜▌                      │ ─────────────────────── │
+│                      ▝▜█████▛▘                     │ Recent activity         │
+│                        ▘▘ ▝▝                       │ No recent activity      │
+│                                                    │                         │
+│   Opus 4.5 · Claude Max · hughdbrown@gmail.com's   │                         │
+│   Organization                                     │                         │
+│           ~/workspace/hughdbrown/diffbro           │                         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+❯ Adjust the code so that if the code fails to login to the openAI server,  
+  it falls back to trying with the Anthropic Claude service using           
+  environment variable ANTHROPIC_API_KEY. Make changes to use the python    
+  library for Claude in that case.                                          
+
+⏺ I'll explore the codebase to understand the current OpenAI integration and
+  then add the Anthropic fallback.
+
+⏺ Explore(Explore codebase structure)
+  ⎿  Done (18 tool uses · 35.7k tokens · 32s)
+
+⏺ Let me read the key files to understand the current implementation.
+
+⏺ Read 2 files (ctrl+o to expand)
+
+⏺ Now I'll update the code to add Anthropic fallback. I'll modify llm.py and add
+   the anthropic dependency to pyproject.toml.
+
+⏺ Update(py_diffbro/modules/llm.py)
+  ⎿  Added 103 lines, removed 19 lines
+        1  """                                                           
+        2 -This module contains the functions that interact with the     
+          -OpenAI API.                                                   
+        2 +This module contains the functions that interact with LLM APIs
+          +.                                                             
+        3 +Supports OpenAI as primary and Anthropic Claude as fallback.  
+        4  """                                                           
+        5                                                                
+        6  import os                                                     
+        7  import sys                                                    
+        8                                                                
+        9  from dotenv import load_dotenv                                
+       10 -from openai import OpenAI                                     
+       10                                                                
+       11  # load .env file                                              
+       12  load_dotenv()                                                 
+       13                                                                
+       14                                                                
+       15 -# ------------------ helpers ------------------               
+       15 +# ------------------ Model mapping ------------------         
+       16                                                                
+       17 +# Map OpenAI models to Anthropic equivalents                  
+       18 +OPENAI_TO_ANTHROPIC_MODEL = {                                 
+       19 +    "gpt-4": "claude-sonnet-4-20250514",                      
+       20 +    "gpt-4-turbo": "claude-sonnet-4-20250514",                
+       21 +    "gpt-4o": "claude-sonnet-4-20250514",                     
+       22 +    "gpt-3.5-turbo": "claude-3-haiku-20240307",               
+       23 +}                                                             
+       24                                                                
+       25 -def make_client() -> OpenAI:                                  
+       26 -    """Create and return an OpenAI client."""                 
+       27 -    api_key = os.environ.get("OPENAI_API_KEY")                
+       28 -    if not api_key:                                           
+       29 -        sys.exit(                                             
+       30 -            """                                               
+       25 +DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-20250514"          
+       26                                                                
+       27 -ERORR: OpenAI API key not found. Please export your key to    
+          -OPENAI_API_KEY                                                
+       27                                                                
+       28 -Example bash command:                                         
+       29 -    export OPENAI_API_KEY=<your openai apikey>                
+       30 -            """                                               
+       31 -        )                                                     
+       32 -    return OpenAI(api_key=api_key)                            
+       28 +# ------------------ OpenAI helpers ------------------        
+       29                                                                
+       30                                                                
+       31 -# ------------------ content generators ------------------    
+       31 +def make_openai_client():                                     
+       32 +    """Create and return an OpenAI client, or None if API key 
+          + is missing."""                                               
+       33 +    api_key = os.environ.get("OPENAI_API_KEY")                
+       34 +    if not api_key:                                           
+       35 +        return None                                           
+       36 +    from openai import OpenAI                                 
+       37 +    return OpenAI(api_key=api_key)                            
+       38                                                                
+       39                                                                
+       40 -def prompt(prompt: str, model: str = "gpt-4") -> str:         
+       40 +def prompt_openai(prompt_text                                 
+          +: str, model: str = "gpt-4") -> str:                          
+       41      """Send a prompt to the OpenAI API and return the         
+           response content."""                                          
+       42 -    client = make_client()                                    
+       42 +    from openai import OpenAI                                 
+       43 +    api_key = os.environ.get("OPENAI_API_KEY")                
+       44 +    client = OpenAI(api_key=api_key)                          
+       45                                                                
+       46      response = client.chat.completions.create(                
+       47          model=model,                                          
+       48          messages=[                                            
+       49              {                                                 
+       50                  "role": "user",                               
+       51 -                "content": prompt,                            
+       51 +                "content": prompt_text,                       
+       52              }                                                 
+       53          ],                                                    
+       54      )                                                         
+       55                                                                
+       56      return response.choices[0].message.content                
+       57 +                                                              
+       58 +                                                              
+       59 +# ------------------ Anthropic helpers ------------------     
+       60 +                                                              
+       61 +                                                              
+       62 +def make_anthropic_client():                                  
+       63 +    """Create and return an Anthropic client, or None if API  
+          +key is missing."""                                            
+       64 +    api_key = os.environ.get("ANTHROPIC_API_KEY")             
+       65 +    if not api_key:                                           
+       66 +        return None                                           
+       67 +    from anthropic import Anthropic                           
+       68 +    return Anthropic(api_key=api_key)                         
+       69 +                                                              
+       70 +                                                              
+       71 +def prompt_anthropic(prompt_text: str, model: str = "gpt-4")  
+          +-> str:                                                       
+       72 +    """Send a prompt to the Anthropic API and return the      
+          +response content."""                                          
+       73 +    from anthropic import Anthropic                           
+       74 +    api_key = os.environ.get("ANTHROPIC_API_KEY")             
+       75 +    client = Anthropic(api_key=api_key)                       
+       76 +                                                              
+       77 +    # Map OpenAI model to Anthropic equivalent                
+       78 +    anthropic_model = OPENAI_TO_ANTHROPIC_MODEL.get(model,    
+          +DEFAULT_ANTHROPIC_MODEL)                                      
+       79 +                                                              
+       80 +    response = client.messages.create(                        
+       81 +        model=anthropic_model,                                
+       82 +        max_tokens=4096,                                      
+       83 +        messages=[                                            
+       84 +            {                                                 
+       85 +                "role": "user",                               
+       86 +                "content": prompt_text,                       
+       87 +            }                                                 
+       88 +        ],                                                    
+       89 +    )                                                         
+       90 +                                                              
+       91 +    return response.content[0].text                           
+       92 +                                                              
+       93 +                                                              
+       94 +# ------------------ content generators ------------------    
+       95 +                                                              
+       96 +                                                              
+       97 +def prompt(prompt_text: str, model: str = "gpt-4") -> str:    
+       98 +    """                                                       
+       99 +    Send a prompt to an LLM API and return the response       
+          +content.                                                      
+      100 +                                                              
+      101 +    Tries OpenAI first. If OpenAI fails (missing key or API   
+          +error),                                                       
+      102 +    falls back to Anthropic Claude.                           
+      103 +    """                                                       
+      104 +    openai_key = os.environ.get("OPENAI_API_KEY")             
+      105 +    anthropic_key = os.environ.get("ANTHROPIC_API_KEY")       
+      106 +                                                              
+      107 +    # Check if at least one API key is available              
+      108 +    if not openai_key and not anthropic_key:                  
+      109 +        sys.exit(                                             
+      110 +            """                                               
+      111 +                                                              
+      112 +ERROR: No API key found. Please export either OPENAI_API_KEY  
+          +or ANTHROPIC_API_KEY.                                         
+      113 +                                                              
+      114 +Example bash commands:                                        
+      115 +    export OPENAI_API_KEY=<your openai api key>               
+      116 +    export ANTHROPIC_API_KEY=<your anthropic api key>         
+      117 +            """                                               
+      118 +        )                                                     
+      119 +                                                              
+      120 +    # Try OpenAI first if key is available                    
+      121 +    if openai_key:                                            
+      122 +        try:                                                  
+      123 +            return prompt_openai(prompt_text, model)          
+      124 +        except Exception as e:                                
+      125 +            if anthropic_key:                                 
+      126 +                print(f"OpenAI request failed ({e}), falling  
+          +back to Anthropic...")                                        
+      127 +            else:                                             
+      128 +                raise                                         
+      129 +                                                              
+      130 +    # Fall back to Anthropic                                  
+      131 +    if anthropic_key:                                         
+      132 +        return prompt_anthropic(prompt_text, model)           
+      133 +                                                              
+      134 +    # This shouldn't be reached, but just in case             
+      135 +    sys.exit("ERROR: Failed to get response from any LLM      
+          +provider.")                                                   
+
+⏺ Update(pyproject.toml)
+  ⎿  Added 1 line
+      10  requires-python = ">=3.8"                                      
+      11  dependencies = [                                               
+      12      "openai>=1.0.0",                                           
+      13 +    "anthropic>=0.18.0",                                       
+      14      "python-dotenv>=1.0.0",                                    
+      15      "pydantic>=2.1.1",                                         
+      16  ]                                                              
+
+⏺ Now let me sync the dependencies and run the tests.
+
+⏺ Bash(uv sync)
+  ⎿ Resolved 64 packages in 382ms
+       Building diffbro @ file:///Users/hughbrown/workspace/hughdbrown/diff
+    bro
+    … +25 lines (ctrl+o to expand)
+
+
+⏺ Bash(uv run pytest tests/ -v)
+  ⎿  Error: Exit code 127
+     pyenv: pytest: command not found
+
+     The `pytest' command exists in these Python versions:
+       3.10.0/envs/jobs-applier
+       3.11.0/envs/rockypy-django-3.11.0
+       3.12.0/envs/discount-3.12.0
+       3.13.0/envs/mongodb-3.13.0
+       3.13.0/envs/rockypy-django-3.13.0
+       3.13.0/envs/scratch-3.13.0
+     … +9 lines (ctrl+o to see all)
+
+⏺ Bash(uv sync --extra dev && uv run pytest tests/ -v)
+  ⎿ ============================= test session starts =====================
+    =========
+    platform darwin -- Python 3.12.7, pytest-9.0.2, pluggy-1.6.0 -- /Users/
+    … +38 lines (ctrl+o to expand)
+
+
+
+⏺ All tests pass. Let me verify the module imports work correctly.
+
+⏺ Bash(uv run python -c "from py_diffbro.modules.llm import prompt,
+      prompt_openai, prompt_anthropic, OPENAI_TO_ANTHROPIC_MODEL; print('Imports
+       successful'); print('Mod…)
+  ⎿ Imports successful
+    Model mapping: {'gpt-4': 'claude-sonnet-4-20250514', 'gpt-4-turbo': 'cl
+    aude-sonnet-4-20250514', 'gpt-4o': 'claude-sonnet-4-20250514', 'gpt-3.5
+    -turbo': 'claude-3-haiku-20240307'}
+
+
+
+⏺ The changes are complete. Here's a summary of what I did:
+
+  Changes Made
+
+  1. py_diffbro/modules/llm.py
+
+  - Added Anthropic Claude support as a fallback when OpenAI fails
+  - Created model mapping from OpenAI models to Anthropic equivalents:
+    - gpt-4, gpt-4-turbo, gpt-4o → claude-sonnet-4-20250514
+    - gpt-3.5-turbo → claude-3-haiku-20240307
+  - The prompt() function now:
+    a. Checks for available API keys (OPENAI_API_KEY and/or ANTHROPIC_API_KEY)
+    b. Tries OpenAI first if its key is available
+    c. Falls back to Anthropic if OpenAI fails or its key is missing
+    d. Prints a message when falling back to Anthropic
+    e. Exits with clear error if neither key is available
+
+  2. pyproject.toml
+
+  - Added anthropic>=0.18.0 to dependencies
+
+  Usage
+
+  Users can now set either or both environment variables:
+
+  # OpenAI only (original behavior)
+  export OPENAI_API_KEY=<your openai api key>
+
+  # Anthropic only 
+  export ANTHROPIC_API_KEY=<your anthropic api key>
+
+  # Both (OpenAI primary, Anthropic fallback)
+  export OPENAI_API_KEY=<your openai api key>
+  export ANTHROPIC_API_KEY=<your anthropic api key>
+
+  If OpenAI authentication fails, the tool will automatically fall back to
+  Anthropic Claude with an appropriate model mapping.
+
+✻ Baked for 1m 29s

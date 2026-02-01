@@ -1,0 +1,83 @@
+
+╭─── Claude Code v2.1.29 ──────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting        │
+│                 Welcome back Hugh!                 │ started                 │
+│                                                    │ Run /init to create a … │
+│                       ▐▛███▜▌                      │ ─────────────────────── │
+│                      ▝▜█████▛▘                     │ Recent activity         │
+│                        ▘▘ ▝▝                       │ No recent activity      │
+│                                                    │                         │
+│   Opus 4.5 · Claude Max · hughdbrown@gmail.com's   │                         │
+│   Organization                                     │                         │
+│           ~/workspace/hughdbrown/diffbro           │                         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+❯ Add logging: say that the script is trying each AI chat (OpenAI,          
+  Anthropic Claude) before it does.                                         
+  As it stands, the script tries to connect to OpenAI and fails, but        
+  silently continues. It makes more sense if it said the API it was trying  
+  each time.                                                                
+
+⏺ I'll first look at the code that handles the AI API calls to understand the
+  current structure.
+
+⏺ Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+⏺ I can see the current structure. The code only logs when OpenAI fails and
+  falls back to Anthropic. I'll add logging before each API attempt.
+
+⏺ Update(py_diffbro/modules/llm.py)
+  ⎿  Added 3 lines
+      119                                                                
+      120      # Try OpenAI first if key is available                    
+      121      if openai_key:                                            
+      122 +        print(f"Trying OpenAI API with model '{model}'...")   
+      123          try:                                                  
+      124              return prompt_openai(prompt_text, model)          
+      125          except Exception as e:                                
+     ...
+      129                                                                
+      130      # Fall back to Anthropic                                  
+      131      if anthropic_key:                                         
+      132 +        anthropic_model =                                     
+          +OPENAI_TO_ANTHROPIC_MODEL.get(model, DEFAULT_ANTHROPIC_MODEL) 
+      133 +        print(f"Trying Anthropic API with model               
+          +'{anthropic_model}'...")                                      
+      134          return prompt_anthropic(prompt_text, model)           
+      135                                                                
+      136      # This shouldn't be reached, but just in case             
+
+⏺ Let me verify the change:
+
+⏺ Read 1 file (ctrl+o to expand)
+
+⏺ Let me verify the syntax is correct:
+
+⏺ Bash(python -m py_compile py_diffbro/modules/llm.py && echo "Syntax OK")
+  ⎿  Error: Exit code 127
+     pyenv: python: command not found
+
+     The `python' command exists in these Python versions:
+       3.10.0
+       3.10.0/envs/aider-3.10
+       3.10.0/envs/jobs-applier
+       3.11.0
+       3.11.0/envs/aider-3.11
+       3.11.0/envs/aie-challenge-3.11.0
+     … +42 lines (ctrl+o to see all)
+
+⏺ Bash(uv run python -m py_compile py_diffbro/modules/llm.py && echo "Syntax
+      OK")
+  ⎿  Syntax OK
+
+⏺ Done. The code now logs which API it's trying before each attempt:
+
+  1. Before OpenAI: Trying OpenAI API with model 'gpt-4'...
+  2. If OpenAI fails: OpenAI request failed (...), falling back to Anthropic...
+  3. Before Anthropic: Trying Anthropic API with model 
+  'claude-sonnet-4-20250514'...
+
+  The Anthropic log shows the actual mapped Anthropic model name (not the OpenAI
+   model name that was requested), which should make debugging easier.
+
+✻ Worked for 34s
