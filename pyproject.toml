@@ -1,27 +1,40 @@
-[tool.poetry]
+[project]
 name = "diffbro"
 version = "1.0.2"
 description = "Your personal AI assistant bro for better code reviews."
-authors = ["IndyDevDan <minor7addfloortom@gmail.com>"]
+authors = [
+    {name = "IndyDevDan", email = "minor7addfloortom@gmail.com"}
+]
 readme = "README.md"
-packages = [{include = "py_diffbro"}]
-exclude = ["scripts/*"]
 license = "MIT"
-repository = "https://github.com/disler/diffbro.git"
+requires-python = ">=3.8"
+dependencies = [
+    "openai>=0.27.8",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.1.1",
+]
 
-[tool.poetry.dependencies]
-python = "^3.8"
-openai = "^0.27.8"
-python-dotenv = "^1.0.0"
-pydantic = "^2.1.1"
+[project.optional-dependencies]
+dev = [
+    "tox>=4.11.1",
+    "tox-uv>=1.11.0",
+    "pytest>=7.0.0",
+]
 
+[project.scripts]
+diffbro = "py_diffbro.main:main"
 
-[tool.poetry.group.dev.dependencies]
-tox = "^4.11.1"
+[project.urls]
+Repository = "https://github.com/disler/diffbro.git"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.poetry.scripts]
-diffbro = "py_diffbro.main:main"
+[tool.hatch.build.targets.wheel]
+packages = ["py_diffbro"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
