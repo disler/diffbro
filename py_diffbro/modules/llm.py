@@ -2,52 +2,23 @@
 This module contains the functions that interact with the OpenAI API.
 """
 
-import sys
-from dotenv import load_dotenv
 import os
-from typing import Any, Dict
-import openai
+import sys
+
+from dotenv import load_dotenv
+from openai import OpenAI
 
 # load .env file
 load_dotenv()
 
-# get openai api key
-openai.api_key = os.environ.get("OPENAI_API_KEY")
 
 # ------------------ helpers ------------------
 
 
-def safe_get(data, dot_chained_keys):
-    """
-    {'a': {'b': [{'c': 1}]}}
-    safe_get(data, 'a.b.0.c') -> 1
-    """
-    keys = dot_chained_keys.split(".")
-    for key in keys:
-        try:
-            if isinstance(data, list):
-                data = data[int(key)]
-            else:
-                data = data[key]
-        except (KeyError, TypeError, IndexError):
-            return None
-    return data
-
-
-def response_parser(response: Dict[str, Any]):
-    return safe_get(response, "choices.0.message.content")
-
-
-def make_client(gpt_api_key: str):
-    return openai
-
-
-# ------------------ content generators ------------------
-
-
-def prompt(prompt: str, model: str = "gpt-4") -> str:
-    # validate the openai api key - if it's not valid, raise an error
-    if not openai.api_key:
+def make_client() -> OpenAI:
+    """Create and return an OpenAI client."""
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if not api_key:
         sys.exit(
             """
 
@@ -57,10 +28,17 @@ Example bash command:
     export OPENAI_API_KEY=<your openai apikey>
             """
         )
+    return OpenAI(api_key=api_key)
 
-    openai_client = openai
 
-    response = openai_client.ChatCompletion.create(
+# ------------------ content generators ------------------
+
+
+def prompt(prompt: str, model: str = "gpt-4") -> str:
+    """Send a prompt to the OpenAI API and return the response content."""
+    client = make_client()
+
+    response = client.chat.completions.create(
         model=model,
         messages=[
             {
@@ -70,4 +48,4 @@ Example bash command:
         ],
     )
 
-    return response_parser(response)
+    return response.choices[0].message.content
