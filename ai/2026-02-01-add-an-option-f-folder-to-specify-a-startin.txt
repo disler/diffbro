@@ -1,0 +1,259 @@
+
+╭─── Claude Code v2.1.29 ──────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting        │
+│                 Welcome back Hugh!                 │ started                 │
+│                                                    │ Run /init to create a … │
+│                       ▐▛███▜▌                      │ ─────────────────────── │
+│                      ▝▜█████▛▘                     │ Recent activity         │
+│                        ▘▘ ▝▝                       │ No recent activity      │
+│                                                    │                         │
+│   Opus 4.5 · Claude Max · hughdbrown@gmail.com's   │                         │
+│   Organization                                     │                         │
+│           ~/workspace/hughdbrown/diffbro           │                         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+❯ Add an option `-f / --folder` to specify a starting folder for diffbro to 
+   run in. Return to the starting directory when diffbro is done. If the    
+  script errors, make sure to return to the starting directory. If no `-f / 
+   --folder` option is provided, run in the current directory.              
+
+⏺ I'll start by exploring the codebase to understand its structure and find
+  where command-line arguments are handled.
+
+⏺ Searched for 1 pattern (ctrl+o to expand)
+
+⏺ Let me look for the main source files in the py_diffbro directory.
+
+⏺ Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+⏺ Now I understand the structure. I'll add the -f / --folder option with proper
+  directory handling using a context manager to ensure we return to the original
+   directory even on errors.
+
+⏺ Update(py_diffbro/main.py)
+  ⎿  Added 19 lines
+      1  import argparse                                                 
+      2 +import os                                                       
+      3 +from contextlib import contextmanager                           
+      4 +from pathlib import Path                                        
+      5 +                                                                
+      6  from py_diffbro.modules.constants import (                      
+      7      DETAILED_DIFFBRO_DESCRIPTION,                               
+      8      PROGRAMMING_FILE_EXTENSIONS,                                
+     ...
+       9  from py_diffbro.modules.bro import SUMMARY_BRO_PROMPT,         
+          get_diffbro_prompt                                             
+      10                                                                 
+      11                                                                 
+      12 +@contextmanager                                                
+      13 +def working_directory(path: Path | None):                      
+      14 +    """Context manager to temporarily change the working       
+         +directory."""                                                  
+      15 +    if path is None:                                           
+      16 +        yield                                                  
+      17 +        return                                                 
+      18 +                                                               
+      19 +    original_dir = Path.cwd()                                  
+      20 +    try:                                                       
+      21 +        os.chdir(path)                                         
+      22 +        yield                                                  
+      23 +    finally:                                                   
+      24 +        os.chdir(original_dir)                                 
+      25 +                                                               
+      26 +                                                               
+      27  def main():                                                    
+      28      parser = argparse.ArgumentParser(                          
+      29          description="Diffbro: Your AI Peer Review Bro",        
+
+⏺ Now I'll add the -f / --folder argument to the parser.
+
+⏺ Update(py_diffbro/main.py)
+  ⎿  Added 7 lines
+      81          default="",                                            
+      82          help="Specify the branch to compare the git diff       
+          against",                                                      
+      83      )                                                          
+      84 +    parser.add_argument(                                       
+      85 +        "-f",                                                  
+      86 +        "--folder",                                            
+      87 +        type=Path,                                             
+      88 +        default=None,                                          
+      89 +        help="Specify a folder to run diffbro in (defaults to  
+         +current directory)",                                           
+      90 +    )                                                          
+      91      args = parser.parse_args()                                 
+      92                                                                 
+      93      model = args.model                                         
+
+⏺ Now I'll wrap the main logic with the context manager and add folder
+  validation.
+
+⏺ Read 1 file (ctrl+o to expand)
+
+⏺ Update(py_diffbro/main.py)
+  ⎿  Added 28 lines, removed 21 lines
+       97      custom_prompt = args.prompt                               
+       98      summarize = args.summarize                                
+       99      peer_review = args.peer_review                            
+      100 +    folder: Path | None = args.folder                         
+      101                                                                
+      102 +    # Validate folder if provided                             
+      103 +    if folder is not None and not folder.is_dir():            
+      104 +        print(f"Error: '{folder}' is not a valid directory")  
+      105 +        return                                                
+      106 +                                                              
+      107      if args.mid:                                              
+      108          bro_mode = BroMode.MID                                
+      109      elif args.chad:                                           
+     ...
+      109              if user_input.lower() in ["yes", "y"]:            
+      110                  model = "gpt-4"                               
+      111                                                                
+      112 -    git_diff = get_git_diff(only, ignore, peer_review)        
+      112 +    with working_directory(folder):                           
+      113 +        git_diff = get_git_diff(only, ignore, peer_review)    
+      114                                                                
+      115 -    if not git_diff:                                          
+      116 -        print(f"No git diff for diffbro")                     
+      117 -        return                                                
+      115 +        if not git_diff:                                      
+      116 +            print("No git diff for diffbro")                  
+      117 +            return                                            
+      118                                                                
+      119 -    print(                                                    
+      120 -                                                              
+          -f"Building prompt for diffbro in bromode: '{bro_mode}' mode on
+          - GPT model '{model}'"                                         
+      121 -                                                              
+          -f"{f' with custom prompt: {custom_prompt}' if custom_prompt   
+          -else ''}"                                                     
+      122 -                                                              
+          -f"{f' Will generate diff summary.' if summarize else ''}"     
+      123 -    )                                                         
+      119 +        print(                                                
+      120 +                                                              
+          +f"Building prompt for diffbro in bromode: '{bro_mode}' mode on
+          + GPT model '{model}'"                                         
+      121 +                                                              
+          +f"{f' with custom prompt: {custom_prompt}' if custom_prompt   
+          +else ''}"                                                     
+      122 +                                                              
+          +f"{f' Will generate diff summary.' if summarize else ''}"     
+      123 +        )                                                     
+      124                                                                
+      125 -    if not custom_prompt:                                     
+      126 -        prompt_text = get_diffbro_prompt(bro_mode, git_diff)  
+      127 -    else:                                                     
+      128 -        prompt_text = f"{custom_prompt}\n\n{git_diff}"        
+      125 +        if not custom_prompt:                                 
+      126 +                                                              
+          +prompt_text = get_diffbro_prompt(bro_mode, git_diff)          
+      127 +        else:                                                 
+      128 +            prompt_text = f"{custom_prompt}\n\n{git_diff}"    
+      129                                                                
+      130 -    print(f"Running DIFFBRO")                                 
+      130 +        print("Running DIFFBRO")                              
+      131                                                                
+      132 -    diffbro_response = prompt(prompt_text, model)             
+      132 +        diffbro_response = prompt(prompt_text, model)         
+      133                                                                
+      134 -    print("\n\nDIFFBRO\n\n", diffbro_response)                
+      134 +        print("\n\nDIFFBRO\n\n", diffbro_response)            
+      135                                                                
+      136 -    if summarize:                                             
+      137 -                                                              
+          -print(f"\n\nSummarizing git diff for diffbro on GPT model     
+          -'{model}'")                                                   
+      136 +        if summarize:                                         
+      137 +                                                              
+          +print(f"\n\nSummarizing git diff for diffbro on GPT model     
+          +'{model}'")                                                   
+      138                                                                
+      139 -                                                              
+          -summary_prompt_text = f"{SUMMARY_BRO_PROMPT}\n\n{git_diff}"   
+      139 +                                                              
+          +summary_prompt_text = f"{SUMMARY_BRO_PROMPT}\n\n{git_diff}"   
+      140                                                                
+      141 -                                                              
+          -summary_diffbro_response = prompt(summary_prompt_text, model) 
+      141 +                                                              
+          +summary_diffbro_response = prompt(summary_prompt_text, model) 
+      142                                                                
+      143 -                                                              
+          -print("\n\nDIFFBRO SUMMARY\n\n", summary_diffbro_response)    
+      143 +                                                              
+          +print("\n\nDIFFBRO SUMMARY\n\n", summary_diffbro_response)    
+      144                                                                
+      145                                                                
+      146  if __name__ == "__main__":                                    
+
+⏺ Let me verify the changes and run the tests.
+
+⏺ Read 1 file (ctrl+o to expand)
+
+⏺ The code looks good. Let me run the tests and check the help output.
+
+⏺ Bash(python -m pytest 2>&1 || true)
+  ⎿  pyenv: python: command not found
+
+     The `python' command exists in these Python versions:
+     … +48 lines (ctrl+o to expand)
+
+⏺ Bash(python -m py_diffbro.main --help)
+  ⎿  Error: Exit code 127
+     pyenv: python: command not found
+
+     The `python' command exists in these Python versions:
+       3.10.0
+       3.10.0/envs/aider-3.10
+       3.10.0/envs/jobs-applier
+       3.11.0
+       3.11.0/envs/aider-3.11
+       3.11.0/envs/aie-challenge-3.11.0
+     … +42 lines (ctrl+o to see all)
+
+⏺ Let me use uv to run the commands since this project uses uv.
+
+⏺ Bash(uv run pytest 2>&1 || true)
+  ⎿ ============================= test session starts =====================
+    =========
+    platform darwin -- Python 3.12.7, pytest-9.0.2, pluggy-1.6.0
+    … +11 lines (ctrl+o to expand)
+
+
+⏺ Bash(uv run python -m py_diffbro.main --help)
+  ⎿ usage: main.py [-h] [-c] [-m] [-d] [-o MODEL] [--only [ONLY ...]]
+                   [--ignore [IGNORE ...]] [-p PROMPT] [-s] [-r PEER_REVIEW
+    ]
+    … +50 lines (ctrl+o to expand)
+
+
+⏺ All tests pass and the new -f / --folder option is shown in the help output.
+  Let me verify that invalid folder handling works correctly.
+
+⏺ Bash(uv run python -m py_diffbro.main -f /nonexistent/path 2>&1 || true)
+  ⎿  Error: '/nonexistent/path' is not a valid directory
+
+⏺ The implementation is complete. Here's a summary of the changes:
+
+  Changes made to py_diffbro/main.py:
+
+  1. Added imports for os, contextmanager, and Path (lines 2-4)
+  2. Added working_directory context manager (lines 16-28) - This ensures the
+  working directory is restored even if an error occurs, using a try/finally
+  block. If no folder is specified (None), it simply yields without changing
+  directories.
+  3. Added -f / --folder argument (lines 84-90) - Accepts a path and defaults to
+   None
+  4. Added folder validation (lines 102-105) - Prints an error and returns early
+   if the specified folder doesn't exist
+  5. Wrapped main logic in context manager (line 118) - All git diff and LLM
+  operations are now executed within the with working_directory(folder): block
+
+  The context manager guarantees the script returns to the original directory:
+  - On successful completion
+  - On any exception (via the finally block)
+  - When the user provides no folder option, it runs in the current directory
+  with no directory changes
+
+✻ Churned for 1m 12s
