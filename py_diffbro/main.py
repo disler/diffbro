@@ -1,3 +1,14 @@
+#!/usr/bin/env -S uv run
+# /// script
+# requires-python = ">=3.8"
+# dependencies = [
+#     "openai>=1.0.0",
+#     "anthropic>=0.18.0",
+#     "python-dotenv>=1.0.0",
+#     "pydantic>=2.1.1",
+# ]
+# ///
+
 import argparse
 import os
 from contextlib import contextmanager
