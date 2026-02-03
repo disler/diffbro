@@ -14,14 +14,14 @@ import os
 from contextlib import contextmanager
 from pathlib import Path
 
-from py_diffbro.modules.constants import (
+from modules.constants import (
     DETAILED_DIFFBRO_DESCRIPTION,
     PROGRAMMING_FILE_EXTENSIONS,
 )
-from py_diffbro.modules.llm import prompt
-from py_diffbro.modules.git import get_git_diff
-from py_diffbro.modules.app_types import BroMode
-from py_diffbro.modules.bro import SUMMARY_BRO_PROMPT, get_diffbro_prompt
+from modules.llm import prompt
+from modules.git import get_git_diff
+from modules.app_types import BroMode
+from modules.bro import SUMMARY_BRO_PROMPT, get_diffbro_prompt
 
 
 @contextmanager

@@ -3,7 +3,7 @@ This file contains the text for the various prompts that fuel diffbro functional
 """
 
 from typing import Dict
-from py_diffbro.modules.app_types import BroMode
+from .app_types import BroMode
 
 
 SUMMARY_BRO_PROMPT = """Summarize the git dif below in a concise, 1-2 sentence description of the changes made. It will be used as the git commit message. Focus on high-level changes not code level details."""
