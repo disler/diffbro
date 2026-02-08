@@ -105,15 +105,25 @@ Diffbro is best used before you stage and commit your code to your codebase. Dif
 - Install BLEEDING EDGE version from [TestPyPi](https://test.pypi.org/)
   - `pip install --upgrade --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple diffbro`
 
+#### Local Dev Setup
+
+- Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Clone the repository and install dependencies:
+  - `uv sync`
+- Install with dev dependencies:
+  - `uv sync --extra dev`
+
 #### Local Dev Commands (excluded from dist)
 - run diffbro locally
-  - `poetry run diffbro`
+  - `uv run diffbro`
 - test versions
-  - `poetry run python scripts/run_tox.py`
+  - `uv run python scripts/run_tox.py`
 - publish to test pypi
-  - `poetry run python scripts/publish_testpypi.py`
+  - `uv run python scripts/publish_testpypi.py`
 - publish to pypi
-  - `poetry run python scripts/publish_pypi.py`
+  - `uv run python scripts/publish_pypi.py`
+- build the package
+  - `uv build`
 
 ## ROADMAP
 
@@ -121,7 +131,7 @@ Diffbro is best used before you stage and commit your code to your codebase. Dif
 
 [✅] Add GPT model flag
 
-[✅] Add diff exclusion of large files like poetry.lock from the diff
+[✅] Add diff exclusion of large files like uv.lock from the diff
 
   [✅] Add cli --only flag to diff only specific file types
 

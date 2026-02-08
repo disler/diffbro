@@ -2,9 +2,12 @@ import subprocess
 
 
 def main():
+    # Build the package
+    subprocess.run(["uv", "build"], check=True)
     # Publish to TestPyPI
     subprocess.run(
-        ["poetry", "publish", "--build", "--repository", "testpypi"], check=True
+        ["uv", "publish", "--publish-url", "https://test.pypi.org/legacy/"],
+        check=True,
     )
 
 
